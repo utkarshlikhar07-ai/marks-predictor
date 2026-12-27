@@ -1,0 +1,291 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Marks Predictor</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            padding: 30px 15px;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #1e40af;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+            outline: none;
+            width: 100%;
+        }
+
+        input:focus, select:focus {
+            border-color: #2563eb;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            padding: 14px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        #result {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            background: #eff6ff;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        #result h2 {
+            color: #1e40af;
+            margin-bottom: 15px;
+        }
+
+        .marks {
+            font-size: 32px;
+            font-weight: bold;
+            color: #15803d;
+            margin: 10px 0;
+        }
+
+        #error {
+            display: none;
+            margin-top: 20px;
+            padding: 12px;
+            background: #fee2e2;
+            color: #b91c1c;
+            border-radius: 7px;
+        }
+
+        @media(max-width: 550px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Student Marks Predictor</h1>
+    <p class="subtitle">Enter student information to predict academic performance.</p>
+
+    <form id="studentForm">
+
+        <div class="form-grid">
+
+            <div class="field">
+                <label>Study Hours Per Day</label>
+                <input type="number" name="study_hours_per_day"
+                    min="0" max="24" step="any" required>
+            </div>
+
+            <div class="field">
+                <label>Attendance Percentage</label>
+                <input type="number" name="attendance_percentage"
+                    min="0" max="100" step="any" required>
+            </div>
+
+            <div class="field">
+                <label>Previous Exam Marks</label>
+                <input type="number" name="previous_exam_marks"
+                    min="0" max="100" step="any" required>
+            </div>
+
+            <div class="field">
+                <label>Assignment Completion Percentage</label>
+                <input type="number" name="assignment_completion_percentage"
+                    min="0" max="100" step="any" required>
+            </div>
+
+            <div class="field">
+                <label>Sleep Hours Per Day</label>
+                <input type="number" name="sleep_hours_per_day"
+                    min="0" max="24" step="any" required>
+            </div>
+
+            <div class="field">
+                <label>Class Participation</label>
+                <select name="class_participation" required>
+                    <option value="">Select Level</option>
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>Internet Access</label>
+                <select name="internet_access" required>
+                    <option value="">Select Option</option>
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>Extracurricular Hours Per Week</label>
+                <input type="number" name="extracurricular_hours_per_week"
+                    min="0" max="168" step="any" required>
+            </div>
+
+        </div>
+
+        <button type="submit" id="submitBtn">
+            Predict Marks
+        </button>
+
+    </form>
+
+    <div id="result">
+        <h2>Prediction Result</h2>
+        <p>Predicted Student Marks</p>
+        <div class="marks" id="predictedMarks">--</div>
+        <p id="totalMarks">Out of 100</p>
+    </div>
+
+    <div id="error"></div>
+
+</div>
+
+<script>
+
+    const form = document.getElementById("studentForm");
+
+    form.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const submitBtn = document.getElementById("submitBtn");
+        const result = document.getElementById("result");
+        const error = document.getElementById("error");
+
+        result.style.display = "none";
+        error.style.display = "none";
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Predicting...";
+
+        try {
+
+            const formData = new FormData(form);
+
+            const data = {};
+            const numericalFields = [
+                "study_hours_per_day",
+                "attendance_percentage",
+                "previous_exam_marks",
+                "assignment_completion_percentage",
+                "sleep_hours_per_day",
+                "extracurricular_hours_per_week"
+            ];
+            for (const [key, value] of formData.entries()) {
+                data[key] = numericalFields.includes(key)
+                    ? Number(value)
+                    : value;
+            }
+            const response = await fetch(
+                "/calculate",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(data)
+                }
+            );
+
+            const responseData = await response.json();
+
+            if (!response.ok) {
+                throw new Error(JSON.stringify(responseData.detail || responseData));
+            }
+            document.getElementById("predictedMarks").textContent =
+                responseData.predicted_marks;
+            document.getElementById("totalMarks").textContent =
+                "Out of " + responseData.total_marks;
+            result.style.display = "block";
+        }
+        catch (err) {
+            error.textContent = "Error: " + err.message;
+            error.style.display = "block";
+        }
+        finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Predict Marks";
+        }
+    });
+</script>
+</body>
+</html>
